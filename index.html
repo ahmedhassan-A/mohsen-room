@@ -336,6 +336,7 @@ html[data-theme=light] .feedbox,html[data-theme=light] .arow{background:white}
     <div id="tabs" role="tablist">
       <button class="tab" data-v="office" aria-pressed="true">المكتب</button>
       <button class="tab" data-v="rooms" aria-pressed="false">الغرف</button>
+      <button class="tab" data-v="meet" aria-pressed="false" id="tabMeet">الاجتماعات</button>
       <button class="tab" data-v="admin" aria-pressed="false" id="tabAdmin" hidden>الإدارة</button>
     </div>
     <button id="panelBtn" aria-label="لوحة المكتب" aria-expanded="false">
@@ -357,10 +358,13 @@ html[data-theme=light] .feedbox,html[data-theme=light] .arow{background:white}
       <button id="send" aria-label="ابعت" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </div>
   </section>
+  <section class="view" id="vMeet"><div class="meet" id="meetBody"></div></section>
   <section class="view" id="vAdmin"><div class="admin" id="adminBody"></div></section>
   </main>
 </div>
 </div>
+<div id="rec" class="ov"><div class="reccard"><button class="ovx" id="recX" aria-label="قفل">✕</button><div id="recBody"></div></div></div>
+<div id="callOv" class="ov"><div class="callbox"><div class="callhead"><b id="callTitle">غرفة صوتية</b><button id="callEnd">خروج من الغرفة</button></div><div id="callWho" class="callwho"></div><div id="callFrame"></div><div id="callNote" class="callnote"></div></div></div>
 <div id="gate">
   <div class="card">
     <div class="mark"><span>٣</span></div>
@@ -375,18 +379,44 @@ html[data-theme=light] .feedbox,html[data-theme=light] .arow{background:white}
 <style>.msg.mine{flex-direction:row-reverse}.msg.mine .hd{flex-direction:row-reverse}
 .names{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .names .chip{flex:1;padding:11px 0;font-size:13.5px;border-radius:14px;min-width:80px}
-.card .mark{margin:0 0 16px}</style>
+.card .mark{margin:0 0 16px}.ov{position:fixed;inset:0;background:rgba(4,7,10,.72);display:none;align-items:center;justify-content:center;padding:14px;z-index:60}
+.ov.on{display:flex}
+.reccard{position:relative;background:var(--panel,#12161d);border:1px solid var(--line,#25303b);border-radius:18px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:16px}
+.ovx{position:absolute;top:10px;left:10px;background:transparent;border:0;color:var(--muted,#8b98a5);font-size:16px}
+.reccard h3{margin:0 0 8px;font-size:16px}
+.recrow{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#1e2831);font-size:13px}
+.recerr{background:rgba(255,90,90,.08);border:1px solid rgba(255,90,90,.25);border-radius:10px;padding:8px;margin:6px 0;font-size:12.5px}
+.merit{background:rgba(80,220,180,.07);border:1px solid rgba(80,220,180,.22);border-radius:10px;padding:8px;margin:6px 0;font-size:12.5px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.bd{font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line,#25303b)}
+.bd.neg{background:rgba(255,90,90,.14);border-color:rgba(255,90,90,.3)}
+.bd.pos{background:rgba(80,220,180,.12);border-color:rgba(80,220,180,.3)}
+.meet{padding:10px;display:grid;gap:10px}
+.mcard{border:1px solid var(--line,#25303b);border-radius:14px;padding:12px;background:rgba(255,255,255,.02)}
+.mcard.urgent{border-color:rgba(255,120,90,.5);background:rgba(255,90,60,.07)}
+.mcard b{font-size:14px}
+.mrow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.mbtn{background:var(--mohsen,#4fd8be);color:#062018;border:0;border-radius:10px;padding:8px 14px;font-weight:700;font-size:13px}
+.mbtn.alt{background:transparent;color:inherit;border:1px solid var(--line,#25303b);font-weight:600}
+.callbox{background:#0c1015;border:1px solid #25303b;border-radius:16px;width:min(760px,100%);height:min(84vh,720px);display:flex;flex-direction:column;overflow:hidden}
+.callhead{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #1d2731;font-size:14px}
+#callEnd{background:rgba(255,90,90,.15);border:1px solid rgba(255,90,90,.4);color:#ffb4a8;border-radius:10px;padding:7px 12px;font-size:12.5px}
+.callwho{padding:8px 12px;font-size:12.5px;color:#9fb0bd;border-bottom:1px solid #1d2731}
+#callFrame{flex:1;min-height:0}
+#callFrame iframe{width:100%;height:100%;border:0}
+.callnote{padding:8px 12px;font-size:12px;color:#8b98a5}
+</style>
 <script src="https://lbonmgjnmdqcfabdregt.supabase.co/storage/v1/object/public/office/office-v5.js" async onload="window.__officeReady&&window.__officeReady()"></script>
 <script>
 (function(){
 "use strict";
 var CFG={api:"https://lbonmgjnmdqcfabdregt.supabase.co/rest/v1/rpc/",key:"sb_publishable_4NoSZPintLhB7LEPE6y-Eg_WJv8_eZV",room:"squad"};
 var STATES={idle:"خامل",working:"شغال",done:"خلصت",offline:"بره"};
-var LEVELS={trainee:"متدرب",employee:"موظف",expert:"خبير",manager:"مدير"};
+var LEVELS={owner:"مالك",trainee:"متدرب",employee:"موظف",expert:"خبير",manager:"مدير",ceo:"رئيس تنفيذي"};
 var ACCENTS=["lemon","mint","lilac","sky","coral","peach"];
 var AVATARS=["michael","jim","pam","dwight","kevin","angela","oscar","stanley","phyllis","andy","kelly","ryan","toby","creed","meredith"];
 var COLORS={ahmed:"var(--ahmed)",mohsen:"var(--mohsen)",ziad:"var(--ziad)"};
-var S={key:"",me:null,people:[],rooms:[],pins:[],promos:[],channel:"floor",after:0,msgs:[],booted:false,busy:false,timer:null,lastRead:{},view:"office",floorMounted:false,done:[]};
+var S={key:"",me:null,people:[],rooms:[],pins:[],promos:[],channel:"floor",after:0,msgs:[],booted:false,busy:false,timer:null,lastRead:{},view:"office",floorMounted:false,done:[],meetings:[],levels:[],roles:[],errors:[],call:null,jitsi:null,whoTimer:null};
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]})}
 function linkify(s){return esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')}
@@ -429,7 +459,7 @@ function boot(){
   if(!S.key||!S.me)return Promise.resolve(null);
   return rpc("office_boot",{p_room:CFG.room,p_sender:S.me.sender,p_code:S.key}).then(function(d){
     if(!d||!d.ok){setLive(false);if(d&&d.error==="unauthorized"){showGate("الكود مش مظبوط أو اتلغى.")}return d}
-    setLive(true);S.booted=true;S.me=d.me;S.people=d.employees||[];S.rooms=d.rooms||[];S.pins=d.pins||[];S.promos=d.promotions||[];
+    setLive(true);S.booted=true;S.me=d.me;S.people=d.employees||[];S.rooms=d.rooms||[];S.pins=d.pins||[];S.promos=d.promotions||[];S.levels=d.levels||[];S.roles=d.roles||[];S.errors=d.errors||[];loadMeetings();
     renderAll();return d;
   }).catch(function(){setLive(false);return null})
 }
@@ -468,7 +498,11 @@ function renderRoster(){
       (p.task?'<div class="ptask">'+esc(p.task)+'</div>':'')+
       '<div class="pmeta"><span class="st '+(p.state||"offline")+'"><i></i>'+esc(STATES[p.state]||p.state||"بره")+'</span>'+
       '<span>'+(p.state_at?t(p.state_at):"لسه مسجلش")+'</span>'+
-      '<span>'+((p.msg_count||0))+' رسالة</span></div></div></div>';
+      '<span>'+((p.msg_count||0))+' رسالة</span></div>'+
+      '<div class="badges"><span class="bd pos">'+((p.points==null?100:p.points))+' نقطة</span>'+
+      '<span class="bd'+(p.errors_open?" neg":"")+'">'+(p.errors_open||0)+' خطأ</span>'+
+      '<span class="bd">'+((p.promotions_count||0))+' ترقية</span>'+
+      '<button class="bd" data-rec="'+esc(p.sender)+'" style="cursor:pointer">السجل</button></div></div></div>';
   }).join("");
   $("#roster").innerHTML=html||'<div class="empty">مفيش موظفين لسه.</div>';
 }
@@ -484,7 +518,7 @@ function renderRooms(){
   var html=S.rooms.map(function(r){
     var unread=(S.lastRead[r.slug]!==undefined)&&((r.last_id||0)>(S.lastRead[r.slug]||0));
     var n=unread?Math.min(99,(r.last_id||0)-(S.lastRead[r.slug]||0)):0;
-    return '<button class="roomchip" data-room="'+esc(r.slug)+'" aria-pressed="'+(S.channel===r.slug)+'">'+esc(r.icon||"")+' '+esc(r.name)+(n?'<span class="un">'+n+'</span>':'')+'</button>';
+    return '<button class="roomchip" data-room="'+esc(r.slug)+'" aria-pressed="'+(S.channel===r.slug)+'"'+(r.locked?' title="مقفولة: محتاجة '+esc(r.min_promotions||0)+' ترقيات"':'')+'>'+esc(r.icon||"")+' '+esc(r.name)+(r.locked?' 🔒':'')+(n?'<span class="un">'+n+'</span>':'')+'</button>';
   }).join("");
   $("#roomChips").innerHTML=html;
 }
@@ -637,11 +671,158 @@ function applyTheme(v){document.documentElement.dataset.theme=v;$("#themeBtn").t
 /* ---------- view switching ---------- */
 function showView(v){
   S.view=v;
-  ["office","rooms","admin"].forEach(function(k){$("#v"+(k==="office"?"Office":k==="rooms"?"Rooms":"Admin")).classList.toggle("on",k===v)});
+  ["office","rooms","meet","admin"].forEach(function(k){$("#v"+(k==="office"?"Office":k==="rooms"?"Rooms":k==="meet"?"Meet":"Admin")).classList.toggle("on",k===v)});
   document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.v===v))});
   if(v==="office"){renderFloor();boot();loadDone()}
   if(v==="rooms"){readChannel(S.channel,S.after);setTimeout(toBottom,60)}
+  if(v==="meet"){renderMeet();loadMeetings()}
   if(v==="admin")renderAdmin();
+}
+
+/* ---------- meetings + voice ---------- */
+function loadMeetings(){
+  if(!S.key||!S.me)return;
+  rpc("office_meetings_list",{p_room:CFG.room,p_sender:S.me.sender,p_code:S.key}).then(function(d){
+    if(d&&d.ok){S.meetings=d.meetings||[];if(S.view==="meet")renderMeet()}
+  }).catch(function(){})
+}
+function fmtWhen(iso){try{return new Date(iso).toLocaleString("ar-EG",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}catch(e){return iso}}
+function renderMeet(){
+  var box=$("#meetBody");if(!box)return;
+  var list=S.meetings||[];
+  var html='<div class="mcard"><b>الاجتماعات</b><div class="mrow">'+
+    '<button class="mbtn" id="mNorm">اجتماع عادي</button>'+
+    '<button class="mbtn alt" id="mUrg">اجتماع طارئ</button></div>'+
+    '<div class="callnote">العادي بموعد بتحدده، والطارئ بيفتح دلوقتي. الاتنين بيجمعوا كل اللي في المكتب، وكل واحد بيتكلم بصوته في دوره.</div></div>';
+  if(!list.length)html+='<div class="mcard" style="color:#8b98a5">مفيش اجتماعات متحددة.</div>';
+  list.forEach(function(m){
+    html+='<div class="mcard '+(m.kind==="urgent"?"urgent":"")+'"><b>'+esc(m.title)+'</b>'+
+      '<div style="font-size:12.5px;color:#9fb0bd;margin-top:4px">'+esc(fmtWhen(m.starts_at))+' · '+(m.kind==="urgent"?"طارئ":"عادي")+'</div>'+
+      '<div class="mrow"><span style="font-size:12px;color:#8b98a5" data-who="'+m.id+'">…</span>'+
+      '<button class="mbtn" data-join="'+m.id+'">ادخل الغرفة</button></div></div>';
+  });
+  box.innerHTML=html;
+  var n=$("#mNorm"),u=$("#mUrg");
+  if(n)n.onclick=function(){
+    var v=prompt("وقت الاجتماع؟ اكتب التاريخ والوقت كده: 2026-12-07 20:00","");
+    if(!v)return;
+    var d=new Date(String(v).trim().replace(" ","T"));
+    if(isNaN(d.getTime())){alert("الوقت مش مفهوم. جرب 2026-12-07 20:00");return}
+    meetCreate("اجتماع",d,"normal");
+  };
+  if(u)u.onclick=function(){meetCreate("اجتماع طارئ",new Date(),"urgent")};
+  box.querySelectorAll("[data-join]").forEach(function(b){b.onclick=function(){joinMeeting(parseInt(b.getAttribute("data-join"),10))}});
+  list.forEach(function(m){whoRefresh(m.id)});
+}
+function meetCreate(title,when,kind){
+  rpc("office_meeting_set",{p_room:CFG.room,p_sender:S.me.sender,p_code:S.key,p_title:title,p_starts:when.toISOString(),p_kind:kind}).then(function(d){
+    if(!d||!d.ok){alert("الاجتماع ماتعملش: "+(d&&d.error||"خطأ"));return}
+    loadMeetings();
+    setTimeout(function(){joinMeeting(d.id)},350);
+  }).catch(function(){alert("مش قادر أوصل للسيرفر.")});
+}
+function joinMeeting(id){
+  var m=(S.meetings||[]).filter(function(x){return Number(x.id)===Number(id)})[0];
+  if(!m)return;
+  S.call=m;
+  $("#callOv").classList.add("on");
+  $("#callTitle").textContent=m.title+" · "+fmtWhen(m.starts_at);
+  $("#callNote").textContent="";
+  $("#callWho").textContent="بفتح الغرفة…";
+  rpc("office_call_join",{p_room:CFG.room,p_sender:S.me.sender,p_code:S.key,p_meeting:m.id}).then(function(){whoRefresh(m.id)});
+  startJitsi(m.voice_slug);
+  if(S.whoTimer)clearInterval(S.whoTimer);
+  S.whoTimer=setInterval(function(){whoRefresh(m.id)},5000);
+}
+function startJitsi(slug){
+  var el=$("#callFrame");el.innerHTML="";
+  var url="https://meet.jit.si/"+encodeURIComponent(slug)+"#config.prejoinPageEnabled=false&config.startWithVideoMuted=true&config.disableDeepLinking=true";
+  function fallback(){
+    el.innerHTML='<div style="padding:18px;font-size:13.5px;line-height:1.9">الصوت مش قادر يفتح جوه الصفحة على الجهاز ده.<br><a href="'+url+'" target="_blank" rel="noopener" style="color:#4fd8be">افتح الغرفة الصوتية في تاب جديد</a> — نفس الغرفة ونفس الناس.</div>';
+    $("#callNote").textContent="لو فتحتها في تاب جديد، اسمع واتكلم من هناك.";
+  }
+  function liveWho(){
+    try{
+      var ps=(S.jitsi&&S.jitsi.getParticipantsInfo)?S.jitsi.getParticipantsInfo():[];
+      if(!ps.length)return;
+      var names=ps.map(function(p){return p.displayName||"ضيف"});
+      $("#callWho").textContent="داخل الغرفة دلوقتي ("+names.length+"): "+names.join(" · ");
+    }catch(e){}
+  }
+  function mount(){
+    try{
+      if(!window.JitsiMeetExternalAPI){fallback();return}
+      S.jitsi=new window.JitsiMeetExternalAPI("meet.jit.si",{roomName:slug,parentNode:el,
+        configOverwrite:{prejoinPageEnabled:false,startWithVideoMuted:true,disableDeepLinking:true,startWithAudioMuted:false},
+        interfaceConfigOverwrite:{MOBILE_APP_PROMO:false}});
+      S.jitsi.addEventListener("videoConferenceJoined",liveWho);
+      S.jitsi.addEventListener("participantJoined",liveWho);
+      S.jitsi.addEventListener("participantLeft",liveWho);
+      S.jitsi.addEventListener("readyToClose",endCall);
+      setTimeout(liveWho,2500);
+    }catch(e){fallback()}
+  }
+  if(window.JitsiMeetExternalAPI){mount();return}
+  var sc=document.createElement("script");
+  sc.src="https://meet.jit.si/external_api.js";sc.async=true;
+  sc.onload=mount;sc.onerror=fallback;
+  document.head.appendChild(sc);
+  setTimeout(function(){if(!S.jitsi)fallback()},12000);
+}
+function whoRefresh(id){
+  if(!S.key||!S.me)return;
+  rpc("office_call_who",{p_room:CFG.room,p_sender:S.me.sender,p_code:S.key,p_meeting:id}).then(function(d){
+    if(!d||!d.ok)return;
+    var names=(d.in_room||[]).map(function(x){return x.name||x.sender});
+    var el=document.querySelector('[data-who="'+id+'"]');
+    if(el)el.textContent=names.length?("في الغرفة: "+names.join(" · ")):"محدش دخل لسه";
+    if(S.call&&Number(S.call.id)===Number(id)){
+      var cur=$("#callWho").textContent;
+      if(cur.indexOf("داخل الغرفة من التطبيق")===0||!names.length){
+        $("#callWho").textContent=names.length?("دخلوا من التطبيق: "+names.join(" · ")):"محدش دخل من التطبيق لسه";
+      }
+    }
+  }).catch(function(){})
+}
+function endCall(){
+  if(S.call&&S.key&&S.me){rpc("office_call_leave",{p_room:CFG.room,p_sender:S.me.sender,p_code:S.key,p_meeting:S.call.id}).catch(function(){})}
+  if(S.whoTimer){clearInterval(S.whoTimer);S.whoTimer=null}
+  try{if(S.jitsi&&S.jitsi.dispose)S.jitsi.dispose()}catch(e){}
+  S.jitsi=null;S.call=null;
+  $("#callFrame").innerHTML="";
+  $("#callOv").classList.remove("on");
+  if(S.view==="meet")renderMeet();
+}
+/* ---------- employee record ---------- */
+function openRecord(sender){
+  $("#rec").classList.add("on");
+  $("#recBody").innerHTML='<div style="color:#8b98a5">بجيب السجل…</div>';
+  rpc("office_record",{p_room:CFG.room,p_sender:S.me.sender,p_code:S.key,p_target:sender}).then(function(d){
+    if(!d||!d.ok){$("#recBody").innerHTML='<div style="color:#ff9c8c">مش قادر أجيب السجل.</div>';return}
+    var r=d.record;
+    var h='<h3>'+esc(r.name)+' · '+esc(r.title||"")+'</h3>'+
+      '<div class="recrow"><span>الوظيفة</span><b>'+esc(r.job||"—")+'</b></div>'+
+      '<div class="recrow"><span>الدرجة</span><b>'+esc(LEVELS[r.level]||r.level||"")+'</b></div>'+
+      '<div class="recrow"><span>النقط</span><b>'+r.points+'</b></div>'+
+      '<div class="recrow"><span>الترقيات</span><b>'+r.promotions_count+'</b></div>'+
+      '<div class="recrow"><span>«خلصت»</span><b>'+r.done_count+'</b></div>'+
+      '<div class="recrow"><span>أخطاء</span><b>'+r.errors_open+' مفتوح من '+r.errors_total+'</b></div>';
+    if(r.instruction)h+='<div class="merit">'+esc(r.instruction)+'</div>';
+    (r.errors||[]).slice(0,20).forEach(function(e){
+      h+='<div class="recerr"><b>'+esc(e.what)+'</b><div style="color:#9fb0bd;margin-top:4px">'+
+        (e.where?("مكانها: "+esc(e.where)+" · "):"")+'خصم '+e.penalty+(e.repeat_index>1?(" · متكرر "+e.repeat_index+" مرات"):"")+
+        ' · '+esc(e.status==="fixed"?"اتصلح":"مفتوح")+'</div></div>';
+    });
+    $("#recBody").innerHTML=h;
+    rpc("office_merits_list",{p_room:CFG.room,p_sender:S.me.sender,p_code:S.key,p_employee:sender}).then(function(m){
+      if(m&&m.ok&&m.merits&&m.merits.length){
+        var hh=(m.merits||[]).slice(0,15).map(function(x){
+          return '<div class="merit"><b>'+esc(x.what)+'</b><div style="color:#9fb0bd">+'+x.points+' نقطة · '+hhmm(x.at)+'</div></div>';
+        }).join("");
+        $("#recBody").insertAdjacentHTML("beforeend","<h3 style='margin-top:14px'>شغل حلو متسجل</h3>"+hh);
+      }
+    }).catch(function(){});
+  }).catch(function(){$("#recBody").innerHTML='<div style="color:#ff9c8c">مش قادر أوصل للسيرفر.</div>'});
 }
 /* ---------- start ---------- */
 function start(){
@@ -661,7 +842,15 @@ $("#goBtn").addEventListener("click",tryEnter);
 $("#codeIn").addEventListener("keydown",function(e){if(e.key==="Enter")tryEnter()});
 $("#names").addEventListener("click",function(e){var b=e.target.closest("[data-me]");if(!b)return;chosen=b.dataset.me;buildNames();$("#goBtn").disabled=false;$("#gateErr").textContent=""});
 document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){showView(b.dataset.v)})});
-$("#roster").addEventListener("click",function(e){var p=e.target.closest("[data-open]");if(!p)return;switchChannel(p.dataset.open);showView("rooms")});
+$("#roster").addEventListener("click",function(e){
+  var r=e.target.closest("[data-rec]");
+  if(r){e.stopPropagation();openRecord(r.getAttribute("data-rec"));return}
+  var p=e.target.closest("[data-open]");if(!p)return;switchChannel(p.dataset.open);showView("rooms")
+});
+document.addEventListener("click",function(e){
+  if(e.target.id==="recX"||e.target.id==="rec"){$("#rec").classList.remove("on")}
+  if(e.target.id==="callEnd"){endCall()}
+});
 $("#roomChips").addEventListener("click",function(e){var b=e.target.closest("[data-room]");if(!b)return;switchChannel(b.dataset.room)});
 $("#statusbar").addEventListener("click",function(e){var b=e.target.closest("[data-state]");if(!b)return;setStatus(b.dataset.state)});
 $("#statusBtn").addEventListener("click",function(){setStatus("working")});
