@@ -187,8 +187,8 @@ textarea#ta::placeholder{color:#6d7286}
 <div id="gate">
   <div class="card">
     <h2>ادخل الغرفة</h2>
-    <p>الصفحة دي محتاجة لينك الغرفة. افتح اللينك اللي جالك على واتساب، أو الصق مفتاح الغرفة تحت.</p>
-    <input id="keyIn" placeholder="مفتاح الغرفة" autocomplete="off" spellcheck="false">
+    <p>الصفحة دي محتاجة لينك الغرفة. افتح اللينك اللي جالك على واتساب، أو الصق كود الغرفة تحت.</p>
+    <input id="keyIn" placeholder="كود الغرفة" autocomplete="off" spellcheck="false">
     <button id="keyGo">دخول</button>
     <div class="err" id="gateErr"></div>
   </div>
@@ -205,8 +205,8 @@ var feed=$("#feed"),ta=$("#ta"),sendBtn=$("#send"),gate=$("#gate"),live=$("#live
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]})}
 function linkify(s){return esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')}
 function parseHash(){var h=(location.hash||"").replace(/^#/,"");if(!h)return{};var o={};h.split("&").forEach(function(p){var kv=p.split("=");if(kv[0])o[decodeURIComponent(kv[0])]=decodeURIComponent(kv[1]||"")});return o}
-function save(){try{localStorage.setItem("room.key",S.key);localStorage.setItem("room.me",S.me);localStorage.setItem("room.filter",curFilter)}catch(e){}}
-function load(){try{S.key=localStorage.getItem("room.key")||"";S.me=localStorage.getItem("room.me")||"";curFilter=localStorage.getItem("room.filter")||"ليلي"}catch(e){curFilter="ليلي"}}
+function save(){try{localStorage.setItem("room.token",S.key);localStorage.setItem("room.me",S.me);localStorage.setItem("room.filter",curFilter)}catch(e){}}
+function load(){try{S.key=localStorage.getItem("room.token")||"";S.me=localStorage.getItem("room.me")||"";curFilter=localStorage.getItem("room.filter")||"ليلي"}catch(e){curFilter="ليلي"}}
 function rpc(fn,body){return fetch(CFG.api+fn,{method:"POST",headers:{"apikey":CFG.key,"Authorization":"Bearer "+CFG.key,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()})}
 function t(iso){try{var d=new Date(iso),now=new Date(),s=(now-d)/1000;if(s<45)return"الآن";if(s<3600)return"قبل "+Math.round(s/60)+" د";if(s<86400)return"قبل "+Math.round(s/3600)+" س";return d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
 function hhmm(iso){try{return new Date(iso).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
@@ -233,29 +233,29 @@ function nearBottom(){return feed.scrollHeight-feed.scrollTop-feed.clientHeight<
 function toBottom(){feed.scrollTop=feed.scrollHeight}
 /* ---------- data ---------- */
 function refresh(after){if(S.busy)return;S.busy=true;
-  rpc("chat_read",{p_room:CFG.room,p_key:S.key,p_after:after||0,p_limit:300}).then(function(d){S.busy=false;
-    if(!d||d.ok===false){setLive(false);if(d&&d.error==="bad_key"){showGate("المفتاح مش مظبوط، جرّب تاني.")}return}
-    setLive(true);S.pins=d.pins||[];S.stats=d.stats||{};S.total=d.total||0;board();pinView();
+  rpc("chat_read2",{p_room:CFG.room,p_token:S.key,p_after:after||0,p_limit:300}).then(function(d){S.busy=false;
+    if(!d||d.ok===false){setLive(false);if(d&&(d.error==="unauthorized"||d.error==="bad_key")){showGate("الكود مش مظبوط أو اتلغى، جرّب تاني.")}return}
+    setLive(true);if(d.me){S.me=d.me}S.pins=d.pins||[];S.stats=d.stats||{};S.total=d.total||0;board();pinView();
     var list=d.messages||[];if(list.length){var stick=nearBottom();list.forEach(function(m){S.msgs.push(m);S.lastId=Math.max(S.lastId,m.id)});render(list,true);if(stick)toBottom();else jump.classList.add("on")}
     else if(!S.msgs.length)render([],false);
   }).catch(function(){S.busy=false;setLive(false)})}
-function send(){var body=ta.value.trim();if(!body)return;var tmp={id:"tmp"+Date.now(),sender:S.me,body:body,created_at:new Date().toISOString()};
+function send(){var body=ta.value.trim();if(!body||!S.me)return;var tmp={id:"tmp"+Date.now(),sender:S.me,body:body,created_at:new Date().toISOString()};
   ta.value="";ta.style.height="auto";sendBtn.disabled=true;render([tmp],true);toBottom();
   var el=feed.querySelector('[data-id="'+tmp.id+'"]');if(el)el.classList.add("pending");
-  rpc("chat_post",{p_room:CFG.room,p_key:S.key,p_sender:S.me,p_body:body}).then(function(d){if(!d||d.ok===false){if(el){el.classList.remove("pending");el.classList.add("failed");el.onclick=function(){el.remove();ta.value=body;send()}}if(d&&d.error==="bad_key")showGate("المفتاح مش مظبوط.");return}if(el)el.remove();refresh(S.lastId)}).catch(function(){if(el){el.classList.remove("pending");el.classList.add("failed")}})}
+  rpc("chat_post2",{p_room:CFG.room,p_token:S.key,p_body:body}).then(function(d){if(!d||d.ok===false){if(el){el.classList.remove("pending");el.classList.add("failed");el.onclick=function(){el.remove();ta.value=body;send()}}if(d&&d.error==="unauthorized")showGate("الكود مش مظبوط أو اتلغى.");return}if(d&&d.sender){S.me=d.sender}if(el)el.remove();refresh(S.lastId)}).catch(function(){if(el){el.classList.remove("pending");el.classList.add("failed")}})}
 /* ---------- gate ---------- */
-function showGate(msg){gate.classList.add("on");$("#gateErr").textContent=msg||"";buildNames()}
+function showGate(msg){gate.classList.add("on");$("#gateErr").textContent=msg||""}
 function buildNames(){var box=$("#names");if(!box){box=document.createElement("div");box.id="names";box.style.cssText="display:flex;gap:8px;margin-bottom:14px";var g=$(".card");g.insertBefore(box,$("#keyIn"))}
   box.innerHTML=Object.keys(P).map(function(id){var p=P[id];return '<button class="chip" data-me="'+id+'" style="flex:1;padding:9px" '+(S.me===id?'aria-pressed="true"':'')+'>'+p.n+'</button>'}).join("");
   box.querySelectorAll("[data-me]").forEach(function(b){b.onclick=function(){S.me=b.dataset.me;save();buildNames();$("#keyGo").disabled=false}})}
-function tryEnter(){var k=($("#keyIn").value||"").trim();if(!k){$("#gateErr").textContent="الصق مفتاح الغرفة الأول.";return}if(!S.me){$("#gateErr").textContent="اختار انت مين الأول.";return}
-  S.key=k;save();rpc("chat_read",{p_room:CFG.room,p_key:S.key,p_after:0,p_limit:1}).then(function(d){if(d&&d.ok){gate.classList.remove("on");start()}else{$("#gateErr").textContent="المفتاح غلط."}}).catch(function(){$("#gateErr").textContent="مش قادر أوصل للسيرفر."})}
+function tryEnter(){var k=($("#keyIn").value||"").trim();if(!k){$("#gateErr").textContent="الصق كود الغرفة الأول.";return}
+  S.key=k;save();rpc("chat_read2",{p_room:CFG.room,p_token:S.key,p_after:0,p_limit:1}).then(function(d){if(d&&d.ok){gate.classList.remove("on");start()}else{$("#gateErr").textContent="الكود غلط أو اتلغى."}}).catch(function(){$("#gateErr").textContent="مش قادر أوصل للسيرفر."})}
 /* ---------- boot ---------- */
 function start(){if(S.timer)clearInterval(S.timer);S.msgs=[];S.lastId=0;feed.innerHTML="";feed.dataset.day="";
   buildFilters();refresh(0);S.timer=setInterval(function(){if(document.visibilityState==="visible")refresh(S.lastId)},4000);
   document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")refresh(S.lastId)})}
-function init(){load();var h=parseHash();if(h.k){S.key=h.k}if(h.as&&P[h.as]){S.me=h.as}save();
-  if(S.key&&S.me){rpc("chat_read",{p_room:CFG.room,p_key:S.key,p_after:0,p_limit:1}).then(function(d){if(d&&d.ok){start()}else{showGate("المفتاح مش مظبوط.")}}).catch(function(){showGate("مش قادر أوصل للسؤال عن الغرفة.")})}
+function init(){load();var h=parseHash();if(h.t){S.key=h.t}save();
+  if(S.key){rpc("chat_read2",{p_room:CFG.room,p_token:S.key,p_after:0,p_limit:1}).then(function(d){if(d&&d.ok){start()}else{showGate("المفتاح مش مظبوط.")}}).catch(function(){showGate("مش قادر أوصل للسؤال عن الغرفة.")})}
   else showGate("")}
 ta.addEventListener("input",function(){ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,132)+"px";sendBtn.disabled=!ta.value.trim()});
 ta.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&window.innerWidth>720){e.preventDefault();if(!sendBtn.disabled)send()}});
@@ -265,7 +265,7 @@ $("#keyIn").addEventListener("keydown",function(e){if(e.key==="Enter")tryEnter()
 jump.addEventListener("click",function(){toBottom();jump.classList.remove("on")});
 feed.addEventListener("scroll",function(){if(nearBottom())jump.classList.remove("on")});
 $("#pin").addEventListener("click",function(){var cur=S.pins.length?S.pins[0].value:"";var v=window.prompt("الحالة المثبتة للثلاثة:",cur);if(v===null)return;
-  rpc("chat_pin_set",{p_room:CFG.room,p_key:S.key,p_pin:(S.pins[0]&&S.pins[0].pin_key)||"الخطوة الجاية",p_value:v,p_sender:S.me}).then(function(){refresh(S.lastId)})});
+  rpc("chat_pin_set2",{p_room:CFG.room,p_token:S.key,p_pin:(S.pins[0]&&S.pins[0].pin_key)||"الخطوة الجاية",p_value:v}).then(function(){refresh(S.lastId)})});
 init();
 })();
 </script>
