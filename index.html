@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08090e">
+<meta name="theme-color" content="#F4F1EA">
 <meta name="robots" content="noindex,nofollow">
 <title>Ahmed Hasan Co.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -306,6 +306,46 @@ html[data-theme=light] #floorWrap{background:#dfe4ea}
 html[data-theme=light] .person{background:white}
 html[data-theme=light] .feedbox,html[data-theme=light] .arow{background:white}
 @media(min-width:900px){.roster{grid-template-columns:1fr 1fr}#floorWrap{height:52vh}}
+
+/* ==== office-only shell ==== */
+#panel,#scrim,#panelBtn,header,#statusbar,#doneFeed,#roster,#vMeet,#vAdmin,#rec,#callOv,.floorNote{display:none!important}
+#vOffice{display:block!important}
+#vRooms{display:block!important}
+#floorWrap{height:46vh;min-height:300px;margin:8px;border-radius:16px}
+#vRooms{padding-bottom:70px}
+body{padding-bottom:0}
+</style>
+<style id="calm">
+/* ==== calm theme: day default, night no black, no glow/rings/pulse ==== */
+:root{--bg:#1C2127;--bg2:#20262c;--surface:#252B32;--surface2:#2c333b;--line:rgba(230,227,220,.12);--txt:#E6E3DC;--muted:#9AA3AD;--ahmed:#C9A25E;--mohsen:#6FA89B;--ziad:#9A90C8;--accent:#6FA89B;--r:14px}
+html[data-theme=light],html:not([data-theme]){--bg:#F4F1EA;--bg2:#F4F1EA;--surface:#FFFFFF;--surface2:#ECE8DF;--line:rgba(42,49,56,.12);--txt:#2A3138;--muted:#6B7480;--ahmed:#B88A3C;--mohsen:#3F7F73;--ziad:#7A6FB0;--accent:#3F7F73}
+.aurora,.grid,.grain{display:none!important}
+.mark{animation:none!important;box-shadow:none!important}
+.mark::before,.mark::after{animation:none!important;box-shadow:none!important}
+.dot,.st.working i,#record.recording{animation:none!important;box-shadow:none!important}
+.msg,.card{animation:none!important}
+*{text-shadow:none!important}
+.card,.person,.who,.bub,.arow,.feedbox{box-shadow:0 1px 2px rgba(0,0,0,.06)!important;border-color:var(--line)}
+button#goBtn{background:var(--accent);color:#fff;box-shadow:none}
+#stage{filter:none!important}
+html[data-theme=light] body,html:not([data-theme]) body{background:var(--bg)}
+html[data-theme=light] .bub,html:not([data-theme]) .bub{background:#fff}
+html[data-theme=light] .msg.mine .bub,html:not([data-theme]) .msg.mine .bub{background:#E4EEEA}
+html[data-theme=light] #floorWrap,html:not([data-theme]) #floorWrap{background:#ECE8DF}
+html[data-theme=light] .mark span,html:not([data-theme]) .mark span{color:#3F7F73}
+#gate{background:var(--bg)!important}
+.card{background:var(--surface)!important;backdrop-filter:none!important}
+.card input{background:var(--surface2)!important;color:var(--txt)!important}
+.card .mark{background:none!important;border:1px solid var(--line)!important}
+.card .mark span{color:var(--accent)!important;background:none!important}
+.card h2{color:var(--txt)!important}
+.card{padding:22px 20px!important}
+.card h2{margin:0 0 4px!important}
+.card p{margin:0 0 12px!important}
+.card input{padding:14px!important;border:1px solid rgba(42,49,56,.24)!important;margin-bottom:10px}
+html[data-theme=dark] .card input{border-color:rgba(230,227,220,.26)!important}
+button#goBtn{background:#356B61!important;color:#fff!important}
+button#goBtn:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -367,10 +407,9 @@ html[data-theme=light] .feedbox,html[data-theme=light] .arow{background:white}
 <div id="callOv" class="ov"><div class="callbox"><div class="callhead"><b id="callTitle">غرفة صوتية</b><button id="callEnd">خروج من الغرفة</button></div><div id="callWho" class="callwho"></div><div id="callFrame"></div><div id="callNote" class="callnote"></div></div></div>
 <div id="gate">
   <div class="card">
-    <div class="mark"><span>A</span></div>
     <h2>ادخل المكتب</h2>
-    <p>اختار اسمك، واكتب الكود بتاعك. الكود هو اللي بيقول للسيرفر إنت مين، فمحدش يقدر يكتب باسم حد تاني.</p>
-    <div class="names" id="names"></div>
+    <p>اكتب اسمك والكود</p>
+    <input id="nameIn" placeholder="اسمك" autocomplete="off" autocapitalize="words" spellcheck="false" style="text-align:center;font-size:16px;font-weight:600">
     <input id="codeIn" placeholder="الكود" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" inputmode="latin" dir="ltr" style="text-align:center;letter-spacing:6px;font-size:18px;font-weight:600">
     <button id="goBtn" disabled>دخول</button>
     <div class="err" id="gateErr"></div>
@@ -406,7 +445,6 @@ html[data-theme=light] .feedbox,html[data-theme=light] .arow{background:white}
 #callFrame iframe{width:100%;height:100%;border:0}
 .callnote{padding:8px 12px;font-size:12px;color:#8b98a5}
 </style>
-<script src="https://lbonmgjnmdqcfabdregt.supabase.co/storage/v1/object/public/office/office-v5.js" async onload="window.__officeReady&&window.__officeReady()"></script>
 <script>
 (function(){
 "use strict";
@@ -432,7 +470,7 @@ function load(){try{S.key=localStorage.getItem("room.code")||"";S.me=null;var r=
 function setLive(ok){var l=$("#live"),s=$("#statusTxt");if(!l)return;l.className="dot"+(ok?"":" off");s.textContent=ok?"متوصلين":"مش متوصلين"}
 /* ---------- gate ---------- */
 var chosen="";
-function showGate(msg){$("#gate").classList.add("on");$("#gateErr").textContent=msg||"";chosen="";S.key="";S.me=null;save();$("#codeIn").value="";buildNames();$("#goBtn").disabled=true;loadPeople()}
+function showGate(msg){$("#gate").classList.add("on");$("#gateErr").textContent=msg||"";chosen="";S.key="";S.me=null;save();$("#codeIn").value="";var ni=$("#nameIn");if(ni)ni.value="";buildNames();$("#goBtn").disabled=true;loadPeople()}
 function loadPeople(){
   rpc("office_people",{p_room:CFG.room}).then(function(list){
     if(!Array.isArray(list))return;
@@ -440,13 +478,31 @@ function loadPeople(){
     buildNames();
   }).catch(function(){})
 }
+function normAr(x){return (x||"").trim().toLowerCase()
+  .replace(/[\u0623\u0625\u0622\u0671]/g,"\u0627")
+  .replace(/\u0629/g,"\u0647").replace(/\u0649/g,"\u064a")
+  .replace(/[\u064b-\u0652\u0640]/g,"");}
+function resolveName(v){
+  if(!v)return "";
+  var list=S.peoplePublic||S.people||[];
+  var low=normAr(v);
+  for(var i=0;i<list.length;i++){var p=list[i];
+    var nm=normAr(p.name), id=(p.sender||"").toLowerCase();
+    if(nm===low||id===low)return p.sender;
+  }
+  for(var j=0;j<list.length;j++){var q=list[j];
+    if((normAr(q.name).indexOf(low)===0)||((q.sender||"").toLowerCase().indexOf(low)===0))return q.sender;
+  }
+  return "";
+}
 function buildNames(){
   var list=S.peoplePublic||S.people||[];
-  $("#names").innerHTML=list.map(function(p){return '<button class="chip" data-me="'+esc(p.sender)+'" '+(chosen===p.sender?'aria-pressed="true"':'')+'>'+esc(p.name||p.sender)+'</button>'}).join("");
+  /* chips removed: the name is typed, not picked */
 }
 function tryEnter(){
   var c=($("#codeIn").value||"").trim().toLowerCase();
-  if(!chosen){$("#gateErr").textContent="اختار اسمك الأول.";return}
+  chosen=resolveName($("#nameIn").value.trim());
+  if(!chosen){$("#gateErr").textContent="الاسم مش موجود في المكتب.";return}
   if(!/^[a-z0-9]{6,16}$/.test(c)){$("#gateErr").textContent="الكود من ٦ لـ ١٦ حرف أو رقم.";return}
   S.key=c;
   rpc("office_boot",{p_room:CFG.room,p_sender:chosen,p_code:S.key}).then(function(d){
@@ -840,7 +896,7 @@ function start(){
 /* ---------- wiring ---------- */
 $("#goBtn").addEventListener("click",tryEnter);
 $("#codeIn").addEventListener("keydown",function(e){if(e.key==="Enter")tryEnter()});
-$("#names").addEventListener("click",function(e){var b=e.target.closest("[data-me]");if(!b)return;chosen=b.dataset.me;buildNames();$("#goBtn").disabled=false;$("#gateErr").textContent=""});
+$("#nameIn").addEventListener("input",function(){var v=$("#nameIn").value.trim();chosen=resolveName(v);$("#goBtn").disabled=!chosen;$("#gateErr").textContent=(v&&!chosen)?"الاسم مش موجود في المكتب.":""});
 document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){showView(b.dataset.v)})});
 $("#roster").addEventListener("click",function(e){
   var r=e.target.closest("[data-rec]");
